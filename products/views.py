@@ -3,14 +3,23 @@ from rest_framework.response import Response
 from products.serializers import ProductSerializer
 from products.models import Product
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.throttling import UserRateThrottle, AnonRateThrottle
+from rest_framework.pagination import PageNumberPagination
 
 #Create your views here.
 
 class ProductListView(APIView):
+    throttle_classes = [UserRateThrottle, AnonRateThrottle]
+    permission_classes = [IsAuthenticated]
     def get(self, request):
-        products = Product.objects.all()
-        serializer = ProductSerializer(products, many=True)
-        return Response(serializer.data)
+        print('Hitting the product list view')
+        paginator = PageNumberPagination()
+        paginator.page_size = 10
+        products = Product.objects.order_by('pk')
+        result_page = paginator.paginate_queryset(products, request)
+        serializer = ProductSerializer(result_page, many=True)
+        return paginator.get_paginated_response(serializer.data)
 
     def post(self, request):
         post_data = request.data
